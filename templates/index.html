@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Health Tracker</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: url('https://i.ibb.co/kBJzT7m/health-bg.png') no-repeat center center fixed;
+      background-size: cover;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+      color: #333;
+    }
+    .container {
+      background: rgba(255,255,255,0.9);
+      width: 400px;
+      margin: 50px auto;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    }
+    h1 {
+      color: #36a2eb;
+    }
+    input, button {
+      width: 90%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: 1px solid #aaa;
+    }
+    button {
+      background: #36a2eb;
+      color: #fff;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #2c82c9;
+    }
+    .hidden {
+      display: none;
+    }
+    .link {
+      color: #36a2eb;
+      cursor: pointer;
+    }
+    .stats {
+      text-align: left;
+      margin: 10px 0;
+    }
+    canvas {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" id="auth-box">
+  <h1>Health Tracker</h1>
+  
+  <!-- Login Form -->
+  <div id="login-form">
+    <h2>Login</h2>
+    <input type="email" id="login-email" placeholder="Email" required>
+    <input type="password" id="login-password" placeholder="Password" required>
+    <button onclick="login()">Login</button>
+    <p>Don’t have an account? <span class="link" onclick="showSignup()">Sign up</span></p>
+  </div>
+
+  <!-- Signup Form -->
+  <div id="signup-form" class="hidden">
+    <h2>Sign Up</h2>
+    <input type="text" id="signup-name" placeholder="Name" required>
+    <input type="email" id="signup-email" placeholder="Email" required>
+    <input type="password" id="signup-password" placeholder="Password" required>
+    <button onclick="signup()">Sign Up</button>
+    <p>Already have an account? <span class="link" onclick="showLogin()">Login</span></p>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div class="container hidden" id="dashboard">
+  <h2>Welcome to Your Health Tracker</h2>
+  <form id="health-form" onsubmit="saveData(event)">
+    <input type="number" id="weight" placeholder="Weight (kg)" required>
+    <input type="number" id="height" placeholder="Height (cm)" required>
+    <input type="number" id="steps" placeholder="Steps" required>
+    <input type="number" id="sleep" name="sleep" placeholder="Sleep (hours)" required>
+    <input type="number" id="calories" placeholder="Calories Burned" required>
+    <button type="submit">Save Data</button>
+  </form>
+
+  <div class="stats hidden" id="stats-box">
+    <h3>Your Stats</h3>
+    <p><b>Weight:</b> <span id="s-weight"></span> kg</p>
+    <p><b>Height:</b> <span id="s-height"></span> m</p>
+    <p><b>Steps:</b> <span id="s-steps"></span></p>
+    <p><b>Sleep:</b> <span id="s-sleep"></span> hrs</p>
+    <p><b>Calories Burned:</b> <span id="s-calories"></span></p>
+    <p><b>BMI:</b> <span id="s-bmi"></span></p>
+  </div>
+
+  <canvas id="healthChart" width="300" height="300" class="hidden"></canvas>
+
+  <br>
+  <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+  // Switch Login/Signup
+  function showSignup() {
+    document.getElementById("login-form").classList.add("hidden");
+    document.getElementById("signup-form").classList.remove("hidden");
+  }
+  function showLogin() {
+    document.getElementById("signup-form").classList.add("hidden");
+    document.getElementById("login-form").classList.remove("hidden");
+  }
+
+  // Fake auth for demo
+  function login() {
+    document.getElementById("auth-box").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+  }
+  function signup() {
+    alert("Account created! Please login.");
+    showLogin();
+  }
+  function logout() {
+    document.getElementById("dashboard").classList.add("hidden");
+    document.getElementById("auth-box").classList.remove("hidden");
+    showLogin();
+  }
+
+  // Chart instance reference
+  let healthChartInstance = null;
+
+  // Save Health Data
+  function saveData(event) {
+    event.preventDefault();
+    let weight = parseFloat(document.getElementById("weight").value);
+    let height = parseFloat(document.getElementById("height").value) / 100;
+    let steps = parseInt(document.getElementById("steps").value);
+    let sleep = parseFloat(document.getElementById("sleep").value);
+    let calories = parseFloat(document.getElementById("calories").value);
+    let bmi = height > 0 ? (weight / (height*height)).toFixed(2) : 0;
+
+    // Show stats
+    document.getElementById("stats-box").classList.remove("hidden");
+    document.getElementById("s-weight").innerText = weight;
+    document.getElementById("s-height").innerText = height.toFixed(2);
+    document.getElementById("s-steps").innerText = steps;
+    document.getElementById("s-sleep").innerText = sleep;
+    document.getElementById("s-calories").innerText = calories;
+    document.getElementById("s-bmi").innerText = bmi;
+
+    // Destroy old chart if exists
+    if (healthChartInstance) {
+      healthChartInstance.destroy();
+    }
+
+    // Create new chart
+    document.getElementById("healthChart").classList.remove("hidden");
+    let ctx = document.getElementById("healthChart").getContext("2d");
+    healthChartInstance = new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: ['Steps', 'Sleep (hrs)', 'Calories Burned'],
+        datasets: [{
+          data: [steps, sleep, calories],
+          backgroundColor: ['#36a2eb', '#ffcd56', '#ff6384']
+        }]
+      }
+    });
+  }
+</script>
+</body>
+</html>
